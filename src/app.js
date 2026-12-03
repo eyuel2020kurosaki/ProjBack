@@ -3,7 +3,7 @@
  * @project     PetREST
  * @author      Taveeporn Matta / Eyuel Worku
  * @created     25.11.2026
- * @modified    25.11.2026
+ * @modified    03.12.2026
  * @version     1.0
  * @description Point d'entrée et configuration principale du serveur Express.
  */
@@ -12,6 +12,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const authRoutes = require('./routes/authRoutes');
+const { notFound, errorHandler } = require('./middlewares/errorHandler');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -35,22 +36,11 @@ app.get('/ping', (req, res) => {
 // Routes de l'API
 app.use('/api/auth', authRoutes);
 
-// Gestion des routes inexistantes (404)
-app.use((req, res) => {
-  res.status(404).json({
-    status: 'error',
-    message: 'Route introuvable',
-  });
-});
+// Gestion des routes inexistantes (404) — après toutes les routes
+app.use(notFound);
 
-// Gestion centralisée des erreurs serveur (aucun bug bloquant)
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(err.status || 500).json({
-    status: 'error',
-    message: err.message || 'Erreur interne du serveur',
-  });
-});
+// Gestion centralisée des erreurs (toujours en dernier)
+app.use(errorHandler);
 
 // Démarrage du serveur uniquement si ce fichier est exécuté directement.
 // La connexion MySQL est vérifiée avant d'écouter les requêtes.
