@@ -16,6 +16,8 @@ const enclosureRoutes = require('./routes/enclosureRoutes');
 const speciesRoutes = require('./routes/speciesRoutes');
 const adoptionStatusRoutes = require('./routes/adoptionStatusRoutes');
 const animalRoutes = require('./routes/animalRoutes');
+const roleRoutes = require('./routes/roleRoutes');
+const staffRoutes = require('./routes/staffRoutes');
 const { notFound, errorHandler } = require('./middlewares/errorHandler');
 
 const app = express();
@@ -43,6 +45,8 @@ app.use('/api/enclosures', enclosureRoutes);
 app.use('/api/species', speciesRoutes);
 app.use('/api/adoption-statuses', adoptionStatusRoutes);
 app.use('/api/animals', animalRoutes);
+app.use('/api/roles', roleRoutes);
+app.use('/api/staff', staffRoutes);
 
 // Gestion des routes inexistantes (404) — après toutes les routes
 app.use(notFound);
