@@ -3,7 +3,7 @@
  * @project     PetREST
  * @author      Taveeporn Matta / Eyuel Worku
  * @created     25.11.2026
- * @modified    03.12.2026
+ * @modified    09.12.2026
  * @version     1.0
  * @description Point d'entrée et configuration principale du serveur Express.
  */
@@ -12,6 +12,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const authRoutes = require('./routes/authRoutes');
+const enclosureRoutes = require('./routes/enclosureRoutes');
 const { notFound, errorHandler } = require('./middlewares/errorHandler');
 
 const app = express();
@@ -35,6 +36,7 @@ app.get('/ping', (req, res) => {
 
 // Routes de l'API
 app.use('/api/auth', authRoutes);
+app.use('/api/enclosures', enclosureRoutes);
 
 // Gestion des routes inexistantes (404) — après toutes les routes
 app.use(notFound);
