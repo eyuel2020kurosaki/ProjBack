@@ -1,0 +1,1022 @@
+{
+  "info": {
+    "name": "PetREST - Tests d'intégration",
+    "description": "Projet : PetREST - Auteurs : Taveeporn Matta / Eyuel Worku - Date : 16.12.2026 - Version : 1.0\n\nVérifie le comportement de la base relationnelle à travers l'API : clés étrangères inexistantes (400), suppression de parents référencés (409) et format des réponses JSON.\n\nPrérequis : serveur démarré (npm start) et un rôle existant dont l'id est dans la variable adminRoleId (1 par défaut).\nExécuter les dossiers dans l'ordre avec « Run collection ». La collection crée ses propres données et les supprime à la fin (dossier 5).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "adminRoleId",
+      "value": "1"
+    },
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "staffId",
+      "value": ""
+    },
+    {
+      "key": "roleId",
+      "value": ""
+    },
+    {
+      "key": "speciesId",
+      "value": ""
+    },
+    {
+      "key": "enclosureId",
+      "value": ""
+    },
+    {
+      "key": "adoptionStatusId",
+      "value": ""
+    },
+    {
+      "key": "requestStatusId",
+      "value": ""
+    },
+    {
+      "key": "animalId",
+      "value": ""
+    },
+    {
+      "key": "requestId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Authentification",
+      "description": "Crée un compte temporaire et récupère le token.",
+      "item": [
+        {
+          "name": "Register - roles_id inexistant (400)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('runId', Date.now());",
+                  "[\"token\",\"staffId\",\"roleId\",\"speciesId\",\"enclosureId\",\"adoptionStatusId\",\"requestStatusId\",\"animalId\",\"requestId\"].forEach((v) => pm.collectionVariables.set(v, ''));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status error + message', () => { pm.expect(json.status).to.eql('error'); pm.expect(json.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/register",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lastname\": \"Test\",\n  \"firstname\": \"Integration\",\n  \"email\": \"integration-{{runId}}@test.ch\",\n  \"password\": \"Test1234\",\n  \"roles_id\": 999999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Register (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status success', () => pm.expect(json.status).to.eql('success'));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('staffId', json.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/register",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lastname\": \"Test\",\n  \"firstname\": \"Integration\",\n  \"email\": \"integration-{{runId}}@test.ch\",\n  \"password\": \"Test1234\",\n  \"roles_id\": {{adminRoleId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status success', () => pm.expect(json.status).to.eql('success'));",
+                  "if (pm.response.code === 200) pm.collectionVariables.set('token', json.data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"integration-{{runId}}@test.ch\",\n  \"password\": \"Test1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Création des données de test",
+      "description": "Tables parentes d'abord, puis les enfants.",
+      "item": [
+        {
+          "name": "Créer un rôle (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status success', () => pm.expect(json.status).to.eql('success'));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('roleId', json.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/roles",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"IT rôle {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Créer une espèce (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status success', () => pm.expect(json.status).to.eql('success'));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('speciesId', json.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/species",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"IT espèce {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Créer un statut d'adoption (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status success', () => pm.expect(json.status).to.eql('success'));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('adoptionStatusId', json.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/adoption-statuses",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"IT adoption {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Créer un statut de demande (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status success', () => pm.expect(json.status).to.eql('success'));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('requestStatusId', json.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/request-statuses",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"IT demande {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Créer un enclos (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status success', () => pm.expect(json.status).to.eql('success'));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('enclosureId', json.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/enclosures",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"maxCapacity\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Créer un animal (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status success', () => pm.expect(json.status).to.eql('success'));",
+                  "pm.test('arrivalDate identique à la date envoyée', () => pm.expect(json.data.arrivalDate).to.eql('2026-12-01'));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('animalId', json.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/animals",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rex IT\",\n  \"approxAge\": 3,\n  \"arrivalDate\": \"2026-12-01\",\n  \"enclosures_id\": {{enclosureId}},\n  \"species_id\": {{speciesId}},\n  \"adoption_statuses_id\": {{adoptionStatusId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Déposer une demande d'adoption (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status success', () => pm.expect(json.status).to.eql('success'));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('requestId', json.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/adoption-requests",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"adopterName\": \"Jean Dupont\",\n  \"phone\": \"+41 79 123 45 67\",\n  \"contactEmail\": \"jean@test.ch\",\n  \"requestDate\": \"2026-12-09\",\n  \"animals_id\": {{animalId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Changer le statut de la demande (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status success', () => pm.expect(json.status).to.eql('success'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/adoption-requests/{{requestId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"request_statuses_id\": {{requestStatusId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Changer le rôle du compte (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status success', () => pm.expect(json.status).to.eql('success'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/staff/{{staffId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lastname\": \"Test\",\n  \"firstname\": \"Integration\",\n  \"email\": \"integration-{{runId}}@test.ch\",\n  \"roles_id\": {{roleId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Clés étrangères inexistantes",
+      "description": "Chaque requête doit renvoyer 400.",
+      "item": [
+        {
+          "name": "Animal - species_id inexistant (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status error + message', () => { pm.expect(json.status).to.eql('error'); pm.expect(json.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/animals",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rex IT\",\n  \"approxAge\": 3,\n  \"arrivalDate\": \"2026-12-01\",\n  \"enclosures_id\": {{enclosureId}},\n  \"species_id\": 999999,\n  \"adoption_statuses_id\": {{adoptionStatusId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Animal - enclosures_id inexistant (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status error + message', () => { pm.expect(json.status).to.eql('error'); pm.expect(json.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/animals",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rex IT\",\n  \"approxAge\": 3,\n  \"arrivalDate\": \"2026-12-01\",\n  \"enclosures_id\": 999999,\n  \"species_id\": {{speciesId}},\n  \"adoption_statuses_id\": {{adoptionStatusId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Animal - adoption_statuses_id inexistant (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status error + message', () => { pm.expect(json.status).to.eql('error'); pm.expect(json.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/animals",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rex IT\",\n  \"approxAge\": 3,\n  \"arrivalDate\": \"2026-12-01\",\n  \"enclosures_id\": {{enclosureId}},\n  \"species_id\": {{speciesId}},\n  \"adoption_statuses_id\": 999999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Modifier animal - species_id inexistant (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status error + message', () => { pm.expect(json.status).to.eql('error'); pm.expect(json.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/animals/{{animalId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rex IT\",\n  \"approxAge\": 3,\n  \"arrivalDate\": \"2026-12-01\",\n  \"enclosures_id\": {{enclosureId}},\n  \"species_id\": 999999,\n  \"adoption_statuses_id\": {{adoptionStatusId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Demande - animals_id inexistant (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status error + message', () => { pm.expect(json.status).to.eql('error'); pm.expect(json.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/adoption-requests",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"adopterName\": \"Jean Dupont\",\n  \"phone\": \"+41 79 123 45 67\",\n  \"contactEmail\": \"jean@test.ch\",\n  \"requestDate\": \"2026-12-09\",\n  \"animals_id\": 999999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Demande - request_statuses_id inexistant (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status error + message', () => { pm.expect(json.status).to.eql('error'); pm.expect(json.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/adoption-requests/{{requestId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"request_statuses_id\": 999999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Personnel - roles_id inexistant (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status error + message', () => { pm.expect(json.status).to.eql('error'); pm.expect(json.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/staff/{{staffId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lastname\": \"Test\",\n  \"firstname\": \"Integration\",\n  \"email\": \"integration-{{runId}}@test.ch\",\n  \"roles_id\": 999999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Suppression de parents référencés",
+      "description": "ER_ROW_IS_REFERENCED_2 : chaque requête doit renvoyer 409.",
+      "item": [
+        {
+          "name": "Espèce liée à un animal (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 409', () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status error + message', () => { pm.expect(json.status).to.eql('error'); pm.expect(json.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/species/{{speciesId}}"
+          }
+        },
+        {
+          "name": "Enclos contenant un animal (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 409', () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status error + message', () => { pm.expect(json.status).to.eql('error'); pm.expect(json.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/enclosures/{{enclosureId}}"
+          }
+        },
+        {
+          "name": "Statut d'adoption utilisé (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 409', () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status error + message', () => { pm.expect(json.status).to.eql('error'); pm.expect(json.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/adoption-statuses/{{adoptionStatusId}}"
+          }
+        },
+        {
+          "name": "Animal avec une demande (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 409', () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status error + message', () => { pm.expect(json.status).to.eql('error'); pm.expect(json.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/animals/{{animalId}}"
+          }
+        },
+        {
+          "name": "Statut de demande utilisé (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 409', () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status error + message', () => { pm.expect(json.status).to.eql('error'); pm.expect(json.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/request-statuses/{{requestStatusId}}"
+          }
+        },
+        {
+          "name": "Rôle attribué (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 409', () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status error + message', () => { pm.expect(json.status).to.eql('error'); pm.expect(json.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/roles/{{roleId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Nettoyage",
+      "description": "Supprime les données de test, enfants d'abord : chaque suppression doit renvoyer 200.",
+      "item": [
+        {
+          "name": "Supprimer la demande (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status success', () => pm.expect(json.status).to.eql('success'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/adoption-requests/{{requestId}}"
+          }
+        },
+        {
+          "name": "Supprimer l'animal (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status success', () => pm.expect(json.status).to.eql('success'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/animals/{{animalId}}"
+          }
+        },
+        {
+          "name": "Supprimer l'espèce (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status success', () => pm.expect(json.status).to.eql('success'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/species/{{speciesId}}"
+          }
+        },
+        {
+          "name": "Supprimer l'enclos (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status success', () => pm.expect(json.status).to.eql('success'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/enclosures/{{enclosureId}}"
+          }
+        },
+        {
+          "name": "Supprimer le statut d'adoption (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status success', () => pm.expect(json.status).to.eql('success'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/adoption-statuses/{{adoptionStatusId}}"
+          }
+        },
+        {
+          "name": "Supprimer le statut de demande (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status success', () => pm.expect(json.status).to.eql('success'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/request-statuses/{{requestStatusId}}"
+          }
+        },
+        {
+          "name": "Supprimer le compte (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status success', () => pm.expect(json.status).to.eql('success'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/staff/{{staffId}}"
+          }
+        },
+        {
+          "name": "Supprimer le rôle (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status success', () => pm.expect(json.status).to.eql('success'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/roles/{{roleId}}"
+          }
+        },
+        {
+          "name": "Espèce supprimée introuvable (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code HTTP 404', () => pm.response.to.have.status(404));",
+                  "const json = pm.response.json();",
+                  "pm.test('Format JSON : status error + message', () => { pm.expect(json.status).to.eql('error'); pm.expect(json.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/species/{{speciesId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
