@@ -3,7 +3,7 @@
  * @project     PetREST
  * @author      Taveeporn Matta / Eyuel Worku
  * @created     25.11.2026
- * @modified    25.11.2026
+ * @modified    16.12.2026
  * @version     1.0
  * @description Contrôleur gérant l'inscription et la connexion des membres du personnel.
  */
@@ -75,9 +75,9 @@ async function register(req, res, next) {
     });
 
     return res.status(201).json({
-      status: 'ok',
+      status: 'success',
       message: 'Membre du personnel enregistré avec succès.',
-      user: createdUser,
+      data: createdUser,
     });
   } catch (err) {
     return next(err);
@@ -141,12 +141,15 @@ async function login(req, res, next) {
     });
 
     return res.status(200).json({
-      status: 'ok',
-      token,
-      user: {
-        id: user.id,
-        email: user.email,
-        roles_id: user.roles_id,
+      status: 'success',
+      message: 'Connexion réussie.',
+      data: {
+        token,
+        user: {
+          id: user.id,
+          email: user.email,
+          roles_id: user.roles_id,
+        },
       },
     });
   } catch (err) {

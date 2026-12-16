@@ -3,7 +3,7 @@
  * @project     PetREST
  * @author      Taveeporn Matta / Eyuel Worku
  * @created     09.12.2026
- * @modified    09.12.2026
+ * @modified    16.12.2026
  * @version     1.0
  * @description Modèle d'accès aux données pour la table `animals` avec jointures.
  */
@@ -15,7 +15,7 @@ const ANIMAL_SELECT_WITH_JOINS = `
     a.id,
     a.name,
     a.approxAge,
-    a.arrivalDate,
+    DATE_FORMAT(a.arrivalDate, '%Y-%m-%d') AS arrivalDate,
     a.enclosures_id,
     e.maxCapacity AS enclosureMaxCapacity,
     a.species_id,

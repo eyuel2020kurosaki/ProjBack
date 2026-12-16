@@ -3,7 +3,7 @@
  * @project     PetREST
  * @author      Taveeporn Matta / Eyuel Worku
  * @created     25.11.2026
- * @modified    09.12.2026
+ * @modified    16.12.2026
  * @version     1.0
  * @description Point d'entrée et configuration principale du serveur Express.
  */
@@ -36,7 +36,7 @@ app.use(express.json());
  */
 app.get('/ping', (req, res) => {
   res.status(200).json({
-    status: 'ok',
+    status: 'success',
     message: 'pong',
   });
 });

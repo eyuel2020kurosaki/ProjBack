@@ -3,7 +3,7 @@
  * @project     PetREST
  * @author      Taveeporn Matta / Eyuel Worku
  * @created     09.12.2026
- * @modified    09.12.2026
+ * @modified    16.12.2026
  * @version     1.0
  * @description Modèle d'accès aux données pour la table `request_statuses`.
  */
@@ -57,9 +57,37 @@ async function createRequestStatus(name) {
   return { id: result.insertId, name };
 }
 
+/**
+ * Met à jour le nom d'un statut de demande.
+ *
+ * @async
+ * @param {number} id - Identifiant du statut de demande
+ * @param {string} name - Nouveau nom unique
+ * @returns {Promise<boolean>} true si le statut de demande existe et a été mis à jour
+ */
+async function updateRequestStatus(id, name) {
+  const [result] = await pool.execute('UPDATE request_statuses SET name = ? WHERE id = ?', [name, id]);
+  return result.affectedRows > 0;
+}
+
+/**
+ * Supprime un statut de demande.
+ * Lève une erreur MySQL ER_ROW_IS_REFERENCED_2 si le statut de demande est encore utilisé.
+ *
+ * @async
+ * @param {number} id - Identifiant du statut de demande
+ * @returns {Promise<boolean>} true si le statut de demande a été supprimé
+ */
+async function deleteRequestStatus(id) {
+  const [result] = await pool.execute('DELETE FROM request_statuses WHERE id = ?', [id]);
+  return result.affectedRows > 0;
+}
+
 module.exports = {
   findAllRequestStatuses,
   findRequestStatusById,
   findDefaultRequestStatus,
   createRequestStatus,
+  updateRequestStatus,
+  deleteRequestStatus,
 };

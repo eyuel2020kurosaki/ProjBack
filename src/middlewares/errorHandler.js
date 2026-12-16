@@ -3,7 +3,7 @@
  * @project     PetREST
  * @author      Taveeporn Matta / Eyuel Worku
  * @created     03.12.2026
- * @modified    03.12.2026
+ * @modified    16.12.2026
  * @version     1.0
  * @description Middlewares de gestion centralisée des erreurs HTTP :
  *              route inconnue (404) et gestionnaire d'erreurs global
@@ -27,10 +27,11 @@ function notFound(req, res) {
 /**
  * Gestionnaire d'erreurs global (signature à 4 paramètres reconnue par Express).
  * Détermine le code HTTP adapté selon le type d'erreur :
- *  - 400 : JSON mal formé ou erreur de validation
+ *  - 400 : JSON mal formé, erreur de validation ou clé étrangère inexistante (ER_NO_REFERENCED_ROW_2)
  *  - 401 : non authentifié
  *  - 404 : ressource inexistante
  *  - 409 : doublon sur une clé unique MySQL (ER_DUP_ENTRY)
+ *          ou suppression d'une ressource encore référencée (ER_ROW_IS_REFERENCED_2)
  *  - 500 : toute autre erreur (message générique, détails seulement dans la console)
  *
  * Utilisation depuis un contrôleur :
@@ -56,6 +57,14 @@ function errorHandler(err, req, res, next) {
     // Violation d'une contrainte d'unicité MySQL
     status = 409;
     message = 'Conflit : cette ressource existe déjà (valeur unique en double).';
+  } else if (err.code === 'ER_NO_REFERENCED_ROW_2') {
+    // Insertion ou modification avec une clé étrangère inexistante
+    status = 400;
+    message = 'Référence invalide : une ressource liée est introuvable.';
+  } else if (err.code === 'ER_ROW_IS_REFERENCED_2') {
+    // Suppression d'un parent encore référencé par une autre table
+    status = 409;
+    message = "Suppression impossible : cette ressource est utilisée par d'autres données.";
   } else if (err.status >= 400 && err.status < 500) {
     // Erreur "client" levée volontairement (400, 401, 404, ...)
     status = err.status;
