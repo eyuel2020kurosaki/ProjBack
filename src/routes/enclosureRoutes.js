@@ -3,7 +3,7 @@
  * @project     PetREST
  * @author      Taveeporn Matta / Eyuel Worku
  * @created     09.12.2026
- * @modified    09.12.2026
+ * @modified    23.12.2026
  * @version     1.0
  * @description Définition des routes de gestion des enclos (/api/enclosures).
  */
@@ -14,19 +14,39 @@ const authMiddleware = require('../middlewares/authMiddleware');
 
 const router = express.Router();
 
-// GET /api/enclosures - Liste de tous les enclos
+/**
+ * @route   GET /api/enclosures
+ * @desc    Récupère la liste de tous les enclos
+ * @access  Public
+ */
 router.get('/', enclosureController.getAllEnclosures);
 
-// GET /api/enclosures/:id - Détail d'un enclos
+/**
+ * @route   GET /api/enclosures/:id
+ * @desc    Récupère le détail d'un enclos par son identifiant
+ * @access  Public
+ */
 router.get('/:id', enclosureController.getEnclosureById);
 
-// POST /api/enclosures - Création d'un enclos (token requis)
+/**
+ * @route   POST /api/enclosures
+ * @desc    Crée un nouvel enclos avec sa capacité maximale
+ * @access  Privé (Bearer JWT)
+ */
 router.post('/', authMiddleware, enclosureController.createEnclosure);
 
-// PUT /api/enclosures/:id - Modification d'un enclos (token requis)
+/**
+ * @route   PUT /api/enclosures/:id
+ * @desc    Modifie la capacité maximale d'un enclos existant
+ * @access  Privé (Bearer JWT)
+ */
 router.put('/:id', authMiddleware, enclosureController.updateEnclosure);
 
-// DELETE /api/enclosures/:id - Suppression d'un enclos (token requis)
+/**
+ * @route   DELETE /api/enclosures/:id
+ * @desc    Supprime un enclos vide (409 s'il héberge encore des animaux)
+ * @access  Privé (Bearer JWT)
+ */
 router.delete('/:id', authMiddleware, enclosureController.deleteEnclosure);
 
 module.exports = router;

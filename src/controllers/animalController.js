@@ -3,9 +3,11 @@
  * @project     PetREST
  * @author      Taveeporn Matta / Eyuel Worku
  * @created     09.12.2026
- * @modified    09.12.2026
+ * @modified    23.12.2026
  * @version     1.0
- * @description Contrôleur gérant le CRUD des animaux (/api/animals).
+ * @description Contrôleur gérant le CRUD des pensionnaires (/api/animals) avec
+ *              validation des données métier et vérification préalable des
+ *              clés étrangères (`enclosures_id`, `species_id`, `adoption_statuses_id`).
  */
 
 const animalModel = require('../models/animalModel');
@@ -48,11 +50,13 @@ function validateAnimalPayload(body) {
   const { name, approxAge, arrivalDate, enclosures_id, species_id, adoption_statuses_id } =
     body || {};
 
+  // Nom obligatoire (VARCHAR(100) dans le MLD)
   const trimmedName = typeof name === 'string' ? name.trim() : '';
   if (!trimmedName || trimmedName.length > 100) {
     return { error: 'Le champ name est requis (chaîne non vide de 100 caractères maximum).' };
   }
 
+  // Âge approximatif entier >= 0 (0 autorisé pour les animaux de moins d'un an)
   if (approxAge === undefined || approxAge === null || approxAge === '') {
     return { error: 'Le champ approxAge est requis et doit être un entier >= 0.' };
   }
@@ -61,11 +65,13 @@ function validateAnimalPayload(body) {
     return { error: 'Le champ approxAge doit être un entier >= 0.' };
   }
 
+  // Date d'arrivée au format ISO court YYYY-MM-DD
   const dateStr = typeof arrivalDate === 'string' ? arrivalDate.trim() : '';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr) || Number.isNaN(Date.parse(dateStr))) {
     return { error: 'Le champ arrivalDate est requis au format YYYY-MM-DD.' };
   }
 
+  // Clés étrangères obligatoires (entiers strictement positifs)
   const enclosureId = parsePositiveInt(enclosures_id);
   const speciesId = parsePositiveInt(species_id);
   const statusId = parsePositiveInt(adoption_statuses_id);
@@ -90,7 +96,7 @@ function validateAnimalPayload(body) {
 }
 
 /**
- * Vérifie que les clés étrangères référencées existent bien en base.
+ * Vérifie en parallèle que les trois clés étrangères référencées existent en base.
  *
  * @async
  * @param {Object} ids
@@ -115,10 +121,14 @@ async function validateForeignKeys({ enclosures_id, species_id, adoption_statuse
 }
 
 /**
- * Liste tous les animaux avec leurs informations jointes.
+ * Liste tous les animaux avec leurs informations jointes (espèce, statut, enclos).
  *
+ * @async
  * @route   GET /api/animals
  * @access  Public
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
  */
 async function getAllAnimals(req, res, next) {
   try {
@@ -132,8 +142,12 @@ async function getAllAnimals(req, res, next) {
 /**
  * Renvoie le détail d'un animal avec ses informations jointes.
  *
+ * @async
  * @route   GET /api/animals/:id
  * @access  Public
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
  */
 async function getAnimalById(req, res, next) {
   try {
@@ -152,8 +166,12 @@ async function getAnimalById(req, res, next) {
 /**
  * Crée un nouvel animal après validation des champs et des clés étrangères.
  *
+ * @async
  * @route   POST /api/animals
  * @access  Privé (token JWT)
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
  */
 async function createAnimal(req, res, next) {
   try {
@@ -177,8 +195,12 @@ async function createAnimal(req, res, next) {
 /**
  * Met à jour un animal existant après validation des champs et des clés étrangères.
  *
+ * @async
  * @route   PUT /api/animals/:id
  * @access  Privé (token JWT)
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
  */
 async function updateAnimal(req, res, next) {
   try {
@@ -208,8 +230,12 @@ async function updateAnimal(req, res, next) {
  * Supprime un animal.
  * Refuse la suppression (409) si des demandes d'adoption y sont rattachées.
  *
+ * @async
  * @route   DELETE /api/animals/:id
  * @access  Privé (token JWT)
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
  */
 async function deleteAnimal(req, res, next) {
   try {
@@ -224,6 +250,7 @@ async function deleteAnimal(req, res, next) {
       message: `Animal ${id} supprimé avec succès.`,
     });
   } catch (err) {
+    // Protection MySQL ON DELETE RESTRICT si une demande d'adoption cible cet animal
     if (err.code === 'ER_ROW_IS_REFERENCED_2') {
       return next(
         httpError(

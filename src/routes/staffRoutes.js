@@ -3,7 +3,7 @@
  * @project     PetREST
  * @author      Taveeporn Matta / Eyuel Worku
  * @created     09.12.2026
- * @modified    09.12.2026
+ * @modified    23.12.2026
  * @version     1.0
  * @description Définition des routes d'administration du personnel (/api/staff).
  */
@@ -14,19 +14,35 @@ const authMiddleware = require('../middlewares/authMiddleware');
 
 const router = express.Router();
 
-// Toutes les routes /api/staff sont protégées par JWT
+// Toutes les routes d'administration du personnel nécessitent un token JWT valide
 router.use(authMiddleware);
 
-// GET /api/staff - Liste du personnel (sans mot de passe)
+/**
+ * @route   GET /api/staff
+ * @desc    Récupère la liste du personnel avec leur rôle (sans le champ password)
+ * @access  Privé (Bearer JWT)
+ */
 router.get('/', staffController.getAllStaff);
 
-// GET /api/staff/:id - Détail d'un membre du personnel (sans mot de passe)
+/**
+ * @route   GET /api/staff/:id
+ * @desc    Récupère le détail d'un membre du personnel (sans le champ password)
+ * @access  Privé (Bearer JWT)
+ */
 router.get('/:id', staffController.getStaffById);
 
-// PUT /api/staff/:id - Modification d'un membre du personnel
+/**
+ * @route   PUT /api/staff/:id
+ * @desc    Met à jour un membre du personnel (re-hashe le mot de passe s'il est fourni)
+ * @access  Privé (Bearer JWT)
+ */
 router.put('/:id', staffController.updateStaff);
 
-// DELETE /api/staff/:id - Suppression d'un membre du personnel
+/**
+ * @route   DELETE /api/staff/:id
+ * @desc    Supprime un compte membre du personnel
+ * @access  Privé (Bearer JWT)
+ */
 router.delete('/:id', staffController.deleteStaff);
 
 module.exports = router;

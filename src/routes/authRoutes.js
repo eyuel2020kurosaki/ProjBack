@@ -3,9 +3,9 @@
  * @project     PetREST
  * @author      Taveeporn Matta / Eyuel Worku
  * @created     25.11.2026
- * @modified    25.11.2026
+ * @modified    23.12.2026
  * @version     1.0
- * @description Définition des routes d'authentification (/api/auth).
+ * @description Définition des routes publiques d'authentification (/api/auth).
  */
 
 const express = require('express');
@@ -13,10 +13,18 @@ const authController = require('../controllers/authController');
 
 const router = express.Router();
 
-// POST /api/auth/register - Inscription d'un membre du personnel
+/**
+ * @route   POST /api/auth/register
+ * @desc    Inscription d'un nouveau membre du personnel (mot de passe haché avec bcrypt)
+ * @access  Public
+ */
 router.post('/register', authController.register);
 
-// POST /api/auth/login - Connexion et génération du token JWT
+/**
+ * @route   POST /api/auth/login
+ * @desc    Authentification d'un membre du personnel et émission d'un token JWT
+ * @access  Public
+ */
 router.post('/login', authController.login);
 
 module.exports = router;

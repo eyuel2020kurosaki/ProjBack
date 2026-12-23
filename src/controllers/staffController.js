@@ -3,9 +3,11 @@
  * @project     PetREST
  * @author      Taveeporn Matta / Eyuel Worku
  * @created     09.12.2026
- * @modified    09.12.2026
+ * @modified    23.12.2026
  * @version     1.0
- * @description Contrôleur gérant l'administration du personnel (/api/staff).
+ * @description Contrôleur gérant l'administration du personnel (/api/staff) :
+ *              lecture sans exposition du mot de passe, mise à jour avec
+ *              re-hachage bcrypt optionnel et suppression sécurisée.
  */
 
 const bcrypt = require('bcrypt');
@@ -39,10 +41,14 @@ function parsePositiveInt(value) {
 }
 
 /**
- * Liste tous les membres du personnel (sans mot de passe).
+ * Liste tous les membres du personnel (sans le champ `password`).
  *
+ * @async
  * @route   GET /api/staff
  * @access  Privé (token JWT)
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
  */
 async function getAllStaff(req, res, next) {
   try {
@@ -54,10 +60,14 @@ async function getAllStaff(req, res, next) {
 }
 
 /**
- * Renvoie le détail d'un membre du personnel (sans mot de passe).
+ * Renvoie le détail d'un membre du personnel (sans le champ `password`).
  *
+ * @async
  * @route   GET /api/staff/:id
  * @access  Privé (token JWT)
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
  */
 async function getStaffById(req, res, next) {
   try {
@@ -74,13 +84,18 @@ async function getStaffById(req, res, next) {
 }
 
 /**
- * Met à jour un membre du personnel (re-hashe le mot de passe s'il est modifié).
+ * Met à jour un membre du personnel et re-hashe son mot de passe s'il est fourni.
  *
+ * @async
  * @route   PUT /api/staff/:id
  * @access  Privé (token JWT)
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
  */
 async function updateStaff(req, res, next) {
   try {
+    // 1. Validation de l'identifiant URL et des champs obligatoires du corps JSON
     const id = parsePositiveInt(req.params.id);
     if (!id) return next(httpError(400, "L'identifiant doit être un entier positif."));
 
@@ -100,6 +115,7 @@ async function updateStaff(req, res, next) {
       );
     }
 
+    // 2. Vérification de l'existence du membre, de l'unicité de l'email et de la validité du rôle
     const existingMember = await staffModel.findStaffById(id);
     if (!existingMember) return next(httpError(404, `Membre du personnel ${id} introuvable.`));
 
@@ -113,6 +129,7 @@ async function updateStaff(req, res, next) {
       return next(httpError(400, 'Le rôle spécifié (roles_id) est introuvable.'));
     }
 
+    // 3. Re-hachage bcrypt uniquement lorsqu'un nouveau mot de passe non vide est transmis
     let passwordHash = null;
     if (password !== undefined && password !== null && String(password).trim() !== '') {
       passwordHash = await bcrypt.hash(String(password), SALT_ROUNDS);
@@ -139,8 +156,12 @@ async function updateStaff(req, res, next) {
 /**
  * Supprime un membre du personnel.
  *
+ * @async
  * @route   DELETE /api/staff/:id
  * @access  Privé (token JWT)
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
  */
 async function deleteStaff(req, res, next) {
   try {
@@ -155,6 +176,7 @@ async function deleteStaff(req, res, next) {
       message: `Membre du personnel ${id} supprimé avec succès.`,
     });
   } catch (err) {
+    // Protection contre la violation d'une contrainte d'intégrité référentielle MySQL
     if (err.code === 'ER_ROW_IS_REFERENCED_2') {
       return next(
         httpError(
