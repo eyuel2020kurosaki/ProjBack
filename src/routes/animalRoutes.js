@@ -3,9 +3,9 @@
  * @project     PetREST
  * @author      Taveeporn Matta / Eyuel Worku
  * @created     09.12.2026
- * @modified    09.12.2026
+ * @modified    23.12.2026
  * @version     1.0
- * @description Définition des routes de gestion des animaux (/api/animals).
+ * @description Définition des routes de gestion des pensionnaires (/api/animals).
  */
 
 const express = require('express');
@@ -14,19 +14,39 @@ const authMiddleware = require('../middlewares/authMiddleware');
 
 const router = express.Router();
 
-// GET /api/animals - Liste de tous les animaux (avec jointures)
+/**
+ * @route   GET /api/animals
+ * @desc    Récupère la liste des animaux enrichie par jointures (espèce, statut, enclos)
+ * @access  Public
+ */
 router.get('/', animalController.getAllAnimals);
 
-// GET /api/animals/:id - Détail d'un animal (avec jointures)
+/**
+ * @route   GET /api/animals/:id
+ * @desc    Récupère le détail d'un animal enrichi par jointures
+ * @access  Public
+ */
 router.get('/:id', animalController.getAnimalById);
 
-// POST /api/animals - Création d'un animal (token requis)
+/**
+ * @route   POST /api/animals
+ * @desc    Enregistre un nouvel animal après vérification des clés étrangères
+ * @access  Privé (Bearer JWT)
+ */
 router.post('/', authMiddleware, animalController.createAnimal);
 
-// PUT /api/animals/:id - Modification d'un animal (token requis)
+/**
+ * @route   PUT /api/animals/:id
+ * @desc    Met à jour les informations d'un animal existant
+ * @access  Privé (Bearer JWT)
+ */
 router.put('/:id', authMiddleware, animalController.updateAnimal);
 
-// DELETE /api/animals/:id - Suppression d'un animal (token requis)
+/**
+ * @route   DELETE /api/animals/:id
+ * @desc    Supprime un animal sans demandes d'adoption rattachées
+ * @access  Privé (Bearer JWT)
+ */
 router.delete('/:id', authMiddleware, animalController.deleteAnimal);
 
 module.exports = router;

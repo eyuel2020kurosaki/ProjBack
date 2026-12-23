@@ -3,7 +3,7 @@
  * @project     PetREST
  * @author      Taveeporn Matta / Eyuel Worku
  * @created     09.12.2026
- * @modified    09.12.2026
+ * @modified    23.12.2026
  * @version     1.0
  * @description Définition des routes des demandes d'adoption (/api/adoption-requests).
  */
@@ -14,19 +14,39 @@ const authMiddleware = require('../middlewares/authMiddleware');
 
 const router = express.Router();
 
-// GET /api/adoption-requests - Liste des demandes (token requis : données personnelles)
+/**
+ * @route   GET /api/adoption-requests
+ * @desc    Récupère la liste des demandes d'adoption (protégé : contient des données personnelles)
+ * @access  Privé (Bearer JWT)
+ */
 router.get('/', authMiddleware, adoptionRequestController.getAllAdoptionRequests);
 
-// GET /api/adoption-requests/:id - Détail d'une demande (token requis : données personnelles)
+/**
+ * @route   GET /api/adoption-requests/:id
+ * @desc    Récupère le détail d'une demande d'adoption par son identifiant
+ * @access  Privé (Bearer JWT)
+ */
 router.get('/:id', authMiddleware, adoptionRequestController.getAdoptionRequestById);
 
-// POST /api/adoption-requests - Dépôt d'une demande (public)
+/**
+ * @route   POST /api/adoption-requests
+ * @desc    Dépose publiquement un dossier de demande d'adoption pour un animal
+ * @access  Public
+ */
 router.post('/', adoptionRequestController.createAdoptionRequest);
 
-// PUT /api/adoption-requests/:id - Mise à jour du statut (token requis)
+/**
+ * @route   PUT /api/adoption-requests/:id
+ * @desc    Met à jour le statut de traitement d'une demande d'adoption
+ * @access  Privé (Bearer JWT)
+ */
 router.put('/:id', authMiddleware, adoptionRequestController.updateAdoptionRequest);
 
-// DELETE /api/adoption-requests/:id - Suppression d'une demande (token requis)
+/**
+ * @route   DELETE /api/adoption-requests/:id
+ * @desc    Supprime une demande d'adoption
+ * @access  Privé (Bearer JWT)
+ */
 router.delete('/:id', authMiddleware, adoptionRequestController.deleteAdoptionRequest);
 
 module.exports = router;
